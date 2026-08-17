@@ -6,3 +6,9 @@ coverage/
 *.log
 .env*
 !.env.example
+
+# Arquivo temporario gerado por scripts/atualizar-do-zip.ps1 para conferencia
+server.aistudio.novo.ts
+
+# Configuracao local do Claude Code
+.claude/
