@@ -1,0 +1,42 @@
+{
+  "name": "Alta Performance • Gestão, Hábitos e Estudo",
+  "short_name": "Alta Performance",
+  "description": "Sistema completo de Gestão de Alta Performance, Hábitos, Foco, Metas e Caderno de Estudo.",
+  "start_url": "/",
+  "id": "/",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "orientation": "any",
+  "categories": ["education", "productivity", "lifestyle"],
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon.svg",
+      "sizes": "192x192 512x512",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Caderno de Estudo",
+      "short_name": "Estudo",
+      "description": "Abrir o Caderno de Estudo Diário",
+      "url": "/?tab=study",
+      "icons": [{ "src": "/icon.svg", "sizes": "any" }]
+    },
+    {
+      "name": "Gestão de Hábitos",
+      "short_name": "Hábitos",
+      "description": "Acessar hábitos e rotinas",
+      "url": "/?tab=habits",
+      "icons": [{ "src": "/icon.svg", "sizes": "any" }]
+    }
+  ]
+}

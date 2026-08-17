@@ -17,7 +17,7 @@ export const initialProfile: UserProfile = {
   name: "Rafael Araújo",
   role: "Empreendedor de Alta Performance",
   avatarUrl: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80",
-  currentStreak: 14,
+  currentStreak: 5,
   bestStreak: 28,
   totalHoursStudied: 42,
   overallPerformance: 88,
@@ -75,84 +75,134 @@ export const initialTasks: Task[] = [
 ];
 
 export const initialStudyDay: StudyDayData = {
-  dayNumber: 2,
-  bookTitle: "Quem Pensa Enriquece — Edição de Alta Performance",
-  author: "Napoleon Hill & Análise Prática",
-  pagesRange: "Páginas 21 a 30",
-  progressPercentage: 20,
-  centralIdea: "Pensamentos repetidos se tornam padrões neurais fixos e direcionam a ação automática.",
+  dayNumber: 3,
+  bookTitle: "Padrões de Alta Performance",
+  author: "Joel Jota",
+  pagesRange: "Páginas 31 a 40",
+  progressPercentage: 30,
+  centralIdea: "Aprender, aplicar e sustentar a decisão",
   blockMap: [
-    "Neuroplasticidade e Recompaginação Mental",
-    "Técnica de Visualização Intencional",
-    "Os Seis Passos Práticos da Meta Definida",
-    "Método Joel Jota de Leitura com Caneta na Mão"
+    "A Descoberta do Esquecimento",
+    "Escolha do Livro e Rotina de Leitura",
+    "Método: Grifar, Registrar, Aplicar e Explicar",
+    "A Fórmula Mágica e a Prática Antes da Teoria",
+    "Sete Passos e Preparação da Atenção (Passo 1: Determinação)"
   ],
   deepStudySections: [
     {
       id: "ds1",
-      pageRange: "Páginas 21-23",
-      title: "O Mecanismo Fisiológico do Hábito e Neuroplasticidade",
-      content: "O cérebro busca atalhos energéticos ativando sinapses consolidadas. Quando repetimos uma ideia com alta carga emocional, criamos autoestradas neurais. A disciplina não é força de vontade bruta, é a construção repetida de circuitos de menor resistência.",
-      keyTakeaway: "Substitua o esforço de decisão por rotinas pré-programadas."
+      pageRange: "Pág. 31",
+      title: "Página 31 — A descoberta do esquecimento",
+      content: "A retenção do conhecimento cai drasticamente se o aprendizado for passivo. Sem aplicação e prática ativa imediata, a maior parte do conteúdo lido é esquecida em pouco tempo.",
+      keyTakeaway: "Combine leitura intencional com aplicação rápida para vencer a curva do esquecimento."
     },
     {
       id: "ds2",
-      pageRange: "Páginas 24-26",
-      title: "Visualização com Engajamento Sensorial Completo",
-      content: "Visualizar não é sonhar acordado; é simular neurologicamente a execução. Ao projetar o resultado final e os cenários de superação dos obstáculos, o cérebro reduz a ansiedade de execução e aumenta o foco produtivo.",
-      keyTakeaway: "Ensaie a execução antes de entrar em ação."
+      pageRange: "Pág. 32",
+      title: "Página 32 — Escolher o livro e criar a rotina",
+      content: "A escolha criteriosa do livro aliada à definição de um horário fixo e inegociável na agenda estabelece a base para o aprendizado consistente e diário.",
+      keyTakeaway: "Escolha o livro certo e proteja seu bloco diário de leitura."
     },
     {
       id: "ds3",
-      pageRange: "Páginas 27-30",
-      title: "Análise dos 6 Passos e Aplicação em Vendas",
-      content: "Transformando o desejo vago em clareza cirúrgica: 1. Quantia exata (R$2.500x4); 2. O que daremos em troca; 3. Data limite exata; 4. Plano definitivo; 5. Declaração escrita; 6. Leitura diária ao acordar e dormir.",
-      keyTakeaway: "Clareza absoluta elimina a hesitação."
+      pageRange: "Pág. 33",
+      title: "Página 33 — Grifar, registrar, aplicar e explicar",
+      content: "O método em 4 etapas: grifar o essencial, registrar sínteses com suas próprias palavras, aplicar na prática do trabalho e explicar para alguém em voz alta.",
+      keyTakeaway: "Explicar e aplicar o que aprendeu fixa o conhecimento e gera resultados reais."
+    },
+    {
+      id: "ds4",
+      pageRange: "Pág. 34",
+      title: "Página 34 — Fechamento do método",
+      content: "Consolidação das etapas de aprendizado ativo. Ao fechar a metodologia, a transição da leitura teórica para a execução torna-se fluida e automática.",
+      keyTakeaway: "Siga o ciclo metodológico completo sem pular a fase de explicação."
+    },
+    {
+      id: "ds5",
+      pageRange: "Pág. 35",
+      title: "Página 35 — Início de A Fórmula Mágica",
+      content: "Introdução aos pilares fundamentais da Fórmula Mágica de Alta Performance: combinação de clareza, intenção, foco sustentado e repetição diária.",
+      keyTakeaway: "Alta performance não é sorte, é a aplicação disciplinada da fórmula certa."
+    },
+    {
+      id: "ds6",
+      pageRange: "Pág. 36",
+      title: "Página 36 — Participação do leitor",
+      content: "A leitura reflexiva exige engajamento total. O leitor deve responder aos questionamentos do livro, fazer anotações de margem e atuar como agente do seu desenvolvimento.",
+      keyTakeaway: "Involucre-se ativamente no texto para absorver cada lição."
+    },
+    {
+      id: "ds7",
+      pageRange: "Pág. 37",
+      title: "Página 37 — Prática antes da teoria",
+      content: "A ação prática direta gera clareza e contexto muito mais rápido do que o acúmulo exagerado de teoria sem execução.",
+      keyTakeaway: "Priorize a experimentação prática no mundo real para validar os conceitos."
+    },
+    {
+      id: "ds8",
+      pageRange: "Pág. 38",
+      title: "Página 38 — Sete passos e preparação da atenção",
+      content: "Preparar a mente e o ambiente de trabalho eliminando ruídos e distrações garante estado de fluxo e absorção máxima durante o estudo.",
+      keyTakeaway: "Prepare seu ambiente de atenção antes de iniciar qualquer tarefa complexa."
+    },
+    {
+      id: "ds9",
+      pageRange: "Pág. 39",
+      title: "Página 39 — Passo 1: determinação",
+      content: "O primeiro passo é a determinação inabalável. Tomar uma decisão firme e definitiva sustenta o foco quando surgem obstáculos.",
+      keyTakeaway: "Tenha clareza do que quer e mantenha sua determinação inegociável."
+    },
+    {
+      id: "ds10",
+      pageRange: "Pág. 40",
+      title: "Página 40 — Fechamento do passo 1 e início do passo 2",
+      content: "Conclusão do compromisso com a determinação e transição para o Passo 2: planejamento e estruturação da ação organizada.",
+      keyTakeaway: "Sustente a decisão do Passo 1 e advance para a estruturação do plano executivo."
     }
   ],
   savedQuotes: [
-    "O pensamento é a única força capaz de produzir riquezas tangíveis a partir da substância amorfa.",
-    "Se você não dominar a sua mente, ela dominará você.",
-    "Conhecimento não é poder; conhecimento aplicado com plano definido é poder."
+    "A retenção do conhecimento é fruto da aplicação imediata e não do mero acúmulo passivo.",
+    "Aprender, aplicar e sustentar a decisão é o ciclo contínuo dos realizadores.",
+    "A prática antes da teoria gera clareza instantânea para a execução de alta performance."
   ],
   reflectionQuestions: [
     {
       id: "rq1",
-      question: "Qual padrão de pensamento repetitivo está limitando meu progresso no fechamento de contratos?",
-      answer: "A hesitação de ligar para clientes de ticket maior por receio da objeção de preço. Preciso focar no valor entregue."
+      question: "Qual aprendizado recente eu ainda não coloquei em prática por falta de determinação?",
+      answer: "A aplicação imediata das sínteses e a explicação em voz alta logo após a leitura."
     },
     {
       id: "rq2",
-      question: "Como posso aplicar os 6 passos da meta hoje no meu projeto de Expansão Comercial?",
-      answer: "Lendo a declaração de metas logo após o ritual da manhã e revisando os 30 prospectos cadastrados."
+      question: "Como posso preparar meu ambiente hoje para proteger minha atenção sem interrupções?",
+      answer: "Ativando o modo foco no celular e bloqueando 40 minutos inegociáveis para estudo e síntese."
     }
   ],
   exercises: [
     {
       id: "ex1",
-      title: "Exercício de Reescrita de Crença Limítrofe",
-      instruction: "Escreva a crença limitante atual e converta-a em uma afirmação de ação focada em resultados:",
-      userInput: "Crença Antiga: 'Clientes demoram para fechar R$2.500'. Afirmação Corrigida: 'Empresas sérias contratam soluções claras rapidamente por R$2.500 quando apresento ROI direto.'"
+      title: "Exercício do Método: Grifar, Registrar, Aplicar e Explicar",
+      instruction: "Escolha uma ideia das Páginas 31-40, registre a síntese e defina a ação prática para hoje:",
+      userInput: "Síntese: Vencer o esquecimento explicando o conteúdo em 3 minutos. Ação: Gravar o resumo da leitura para fixação."
     },
     {
       id: "ex2",
-      title: "Ensaio Mental de Objeções",
-      instruction: "Descreva o cenário onde o prospecto diz 'Está caro' e como você contorna com autoridade:",
-      userInput: "Agradeço e pergunto: 'Caro em relação a quê? Se economizarmos 15h da sua equipe por semana, em quanto tempo esse investimento se paga?'"
+      title: "Definição de Determinação (Passo 1)",
+      instruction: "Escreva a decisão inegociável que você vai sustentar até o final desta semana:",
+      userInput: "Sustentar a rotina diária de leitura e aplicação diária das 10 páginas sem falhar nenhum dia."
     }
   ],
-  fieldMission: "Ler as 10 páginas anotando no caderno, explicar o bloco em 3 minutos em voz alta gravando o áudio e revisar as 5 ideias-chave nos flashcards.",
+  fieldMission: "Ler as páginas 31 a 40 de Padrões de Alta Performance, grifar os pontos principais, registrar as anotações, aplicar o Passo 1 de determinação e explicar em voz alta.",
   extractedTasks: [
-    { id: "et1", title: "Reescrever script de vendas com a objeção de preço resolvida", category: "comunicacao", completed: false, priority: "alta" },
-    { id: "et2", title: "Gravar declaração dos 6 passos e ouvir ao acordar", category: "estudo", completed: true, priority: "media" }
+    { id: "et1", title: "Gravar áudio de 3 minutos explicando o ciclo das págs. 31-40", category: "comunicacao", completed: false, priority: "alta" },
+    { id: "et2", title: "Registrar no caderno as anotações do Passo 1: Determinação", category: "estudo", completed: true, priority: "media" }
   ],
   connectedBooks: [
-    { title: "Hábitos Atômicos (James Clear)", relation: "Reforça como pequenas mudanças neurais de 1% geram resultados exponenciais ao longo de 90 dias." },
-    { title: "As Armas da Persuasão (Robert Cialdini)", relation: "Fornece os gatilhos mentais para ancorar a oferta de R$2.500 no valor percebido." }
+    { title: "Hábitos Atômicos (James Clear)", relation: "Reforça a importância da criação da rotina diária e do ambiente sem distrações." },
+    { title: "Foco (Daniel Goleman)", relation: "Complementa a preparação da atenção e a proteção do estado de foco profundo." }
   ],
   appIdeas: [
-    "Criar um assistente de ensaio mental onde o app sorteia objeções para responder ao vivo.",
-    "Adicionar medição de cadência e clareza de voz na prática de comunicação."
+    "Criar um timer com lembrete para explicar em voz alta o que acabou de ser lido.",
+    "Adicionar um checklist para marcar as 4 etapas: Grifar, Registrar, Aplicar e Explicar."
   ]
 };
 

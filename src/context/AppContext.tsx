@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState } from 'react';
+import React, { createContext, useContext, useState, useEffect } from 'react';
 import {
   NavigationTab,
   UserProfile,
@@ -6,6 +6,9 @@ import {
   DailyBlock,
   Task,
   StudyDayData,
+  StudyDayItem,
+  StudyFormFields,
+  BlockStatus,
   CommunicationSession,
   Flashcard,
   Project,
@@ -27,8 +30,167 @@ import {
   initialHealthMetrics,
   initialWeeklyReview
 } from '../data/mockData';
+import {
+  loadOrMigrateStudyDays,
+  STUDY_HISTORY_STORAGE_KEY,
+  CURRENT_STUDY_DAY_NUMBER,
+  computeNextAction,
+  recalculateDayStatuses
+} from '../services/studyHistoryService';
+
+export type ThemeMode = 'light' | 'dark' | 'system';
+
+export const HISTORY_STORAGE_KEY = 'alta_performance_habits_by_date';
+
+// Format Date object to YYYY-MM-DD in local time
+export function toDateKey(d: Date): string {
+  const yyyy = d.getFullYear();
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  const dd = String(d.getDate()).padStart(2, '0');
+  return `${yyyy}-${mm}-${dd}`;
+}
+
+// Parse YYYY-MM-DD local string to Date object
+export function parseDateKey(key: string): Date {
+  const [y, m, d] = key.split('-').map(Number);
+  return new Date(y, m - 1, d);
+}
+
+// Add or subtract days from a YYYY-MM-DD key
+export function addDaysKey(key: string, days: number): string {
+  const d = parseDateKey(key);
+  d.setDate(d.getDate() + days);
+  return toDateKey(d);
+}
+
+// Compute 7 days of week containing refDateKey (Mon..Sun)
+export function getWeekDateKeys(refDateKey: string): string[] {
+  const refObj = parseDateKey(refDateKey);
+  const dayOfWeekIndex = (refObj.getDay() + 6) % 7; // Mon=0 .. Sun=6
+  const mondayObj = new Date(refObj);
+  mondayObj.setDate(mondayObj.getDate() - dayOfWeekIndex);
+
+  return Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(mondayObj);
+    d.setDate(d.getDate() + i);
+    return toDateKey(d);
+  });
+}
+
+// Calculate dynamic streak counting backwards from today
+export function calculateHabitStreak(
+  habitId: string,
+  historyMap: Record<string, Record<string, boolean>>,
+  todayKey: string
+): number {
+  let streak = 0;
+  let cur = parseDateKey(todayKey);
+
+  const curKey = toDateKey(cur);
+  const isTodayDone = !!historyMap[curKey]?.[habitId];
+
+  if (!isTodayDone) {
+    cur.setDate(cur.getDate() - 1);
+    const yesterdayKey = toDateKey(cur);
+    if (!historyMap[yesterdayKey]?.[habitId]) {
+      return 0;
+    }
+  }
+
+  while (true) {
+    const k = toDateKey(cur);
+    if (historyMap[k]?.[habitId]) {
+      streak++;
+      cur.setDate(cur.getDate() - 1);
+    } else {
+      break;
+    }
+  }
+
+  return streak;
+}
+
+// Migration & unification function
+export function migrateAndLoadHabitsByDate(
+  todayKey: string,
+  baseHabits: typeof initialHabits
+): { habitsByDate: Record<string, Record<string, boolean>>; baseHabitList: typeof initialHabits } {
+  let storedByDate: Record<string, Record<string, boolean>> = {};
+  let appDataHabits: typeof initialHabits | undefined = undefined;
+
+  if (typeof localStorage !== 'undefined') {
+    try {
+      const rawByDate = localStorage.getItem(HISTORY_STORAGE_KEY);
+      if (rawByDate) {
+        storedByDate = JSON.parse(rawByDate);
+      }
+    } catch (e) {
+      console.error('Erro ao ler alta_performance_habits_by_date:', e);
+    }
+
+    try {
+      const rawAppData = localStorage.getItem('alta-performance-app-data');
+      if (rawAppData) {
+        const parsed = JSON.parse(rawAppData);
+        if (Array.isArray(parsed.habits) && parsed.habits.length > 0) {
+          appDataHabits = parsed.habits;
+        }
+      }
+    } catch (e) {
+      console.error('Erro ao ler alta-performance-app-data:', e);
+    }
+  }
+
+  const baseHabitList = appDataHabits && appDataHabits.length > 0 ? appDataHabits : baseHabits;
+  const merged: Record<string, Record<string, boolean>> = { ...storedByDate };
+  const currentWeekKeys = getWeekDateKeys(todayKey);
+
+  baseHabitList.forEach(h => {
+    // 1. Merge today
+    if (!merged[todayKey]) merged[todayKey] = {};
+    const fromByDateToday = !!storedByDate[todayKey]?.[h.id];
+    const fromAppDataToday = !!h.completedToday || (Array.isArray(h.completedDays) && !!h.completedDays[6]);
+    merged[todayKey][h.id] = fromByDateToday || fromAppDataToday;
+
+    // 2. Merge week days from completedDays if missing in storedByDate
+    if (Array.isArray(h.completedDays)) {
+      currentWeekKeys.forEach((weekKey, idx) => {
+        if (!merged[weekKey]) merged[weekKey] = {};
+        const fromByDateDay = !!storedByDate[weekKey]?.[h.id];
+        const fromAppDataDay = !!h.completedDays[idx];
+        merged[weekKey][h.id] = fromByDateDay || fromAppDataDay;
+      });
+    }
+
+    // 3. Preserve past streak days so streak is not zeroed out
+    const initialStreak = h.streak || 0;
+    for (let s = 0; s < Math.max(14, initialStreak); s++) {
+      const pastKey = addDaysKey(todayKey, -s);
+      if (!merged[pastKey]) merged[pastKey] = {};
+      if (merged[pastKey][h.id] === undefined) {
+        if (s < initialStreak) {
+          merged[pastKey][h.id] = true;
+        } else {
+          merged[pastKey][h.id] = false;
+        }
+      }
+    }
+  });
+
+  if (typeof localStorage !== 'undefined') {
+    try {
+      localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(merged));
+    } catch (e) {
+      console.error('Erro ao salvar alta_performance_habits_by_date unificado:', e);
+    }
+  }
+
+  return { habitsByDate: merged, baseHabitList };
+}
 
 interface AppContextType {
+  theme: ThemeMode;
+  setTheme: (theme: ThemeMode) => void;
   activeTab: NavigationTab;
   setActiveTab: (tab: NavigationTab) => void;
   user: UserProfile;
@@ -39,6 +201,14 @@ interface AppContextType {
   toggleTask: (id: string) => void;
   addTask: (title: string, category: Task['category'], priority: Task['priority']) => void;
   studyData: StudyDayData;
+  studyDays: StudyDayItem[];
+  selectedStudyDayNumber: number;
+  currentStudyDayNumber: number;
+  setSelectedStudyDayNumber: (dayNumber: number) => void;
+  updateStudyDayField: (dayNumber: number, field: keyof StudyFormFields, value: string) => void;
+  updateStudyDayBlockStatus: (dayNumber: number, block: 'reading' | 'communication' | 'review', status: BlockStatus) => void;
+  updateStudyDayItem: (updatedDay: StudyDayItem) => void;
+  resetAllStudyDaysToDay1: () => void;
   updateReflectionAnswer: (questionId: string, answer: string) => void;
   updateExerciseInput: (exerciseId: string, input: string) => void;
   addAppIdea: (idea: string) => void;
@@ -50,10 +220,14 @@ interface AppContextType {
   quizzes: ActiveRecallQuiz[];
   gradeQuiz: (id: string, userAnswer: string, grade: 'correto' | 'parcial' | 'incorreto') => void;
   habits: typeof initialHabits;
+  habitsByDate: Record<string, Record<string, boolean>>;
   toggleHabitToday: (id: string) => void;
   toggleHabitDay: (id: string, dayIndex: number) => void;
+  toggleHabitForDateKey: (id: string, dateKey: string) => void;
   resetAllHabitsChecks: () => void;
   checkAllHabitsChecks: () => void;
+  checkAllForSelectedDate: (dateKey: string) => void;
+  clearAllForSelectedDate: (dateKey: string) => void;
   addHabit: (name: string, category: string) => void;
   projects: Project[];
   toggleProjectTask: (projectId: string, taskId: string) => void;
@@ -78,20 +252,280 @@ interface AppContextType {
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
 
+const THEME_STORAGE_KEY = 'alta-performance-theme';
+
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const [theme, setThemeState] = useState<ThemeMode>(() => {
+    try {
+      const saved = localStorage.getItem(THEME_STORAGE_KEY);
+      if (saved === 'light' || saved === 'dark' || saved === 'system') {
+        return saved;
+      }
+    } catch (e) {
+      console.error('Error reading theme from localStorage:', e);
+    }
+    return 'system';
+  });
+
+  useEffect(() => {
+    const root = document.documentElement;
+
+    const applyTheme = () => {
+      let isDark = false;
+      if (theme === 'dark') {
+        isDark = true;
+      } else if (theme === 'light') {
+        isDark = false;
+      } else {
+        isDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+      }
+
+      if (isDark) {
+        root.classList.add('dark');
+      } else {
+        root.classList.remove('dark');
+      }
+    };
+
+    applyTheme();
+
+    const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
+    const handleSystemThemeChange = () => {
+      if (theme === 'system') {
+        applyTheme();
+      }
+    };
+
+    mediaQuery.addEventListener('change', handleSystemThemeChange);
+    return () => {
+      mediaQuery.removeEventListener('change', handleSystemThemeChange);
+    };
+  }, [theme]);
+
+  const setTheme = (newTheme: ThemeMode) => {
+    setThemeState(newTheme);
+    try {
+      localStorage.setItem(THEME_STORAGE_KEY, newTheme);
+    } catch (e) {
+      console.error('Error saving theme to localStorage:', e);
+    }
+  };
+
   const [activeTab, setActiveTab] = useState<NavigationTab>('today');
   const [user, setUser] = useState<UserProfile>(initialProfile);
   const [goal90Days, setGoal90Days] = useState<Goal90Days>(initialGoal90Days);
   const [dailyBlocks, setDailyBlocks] = useState<DailyBlock[]>(initialDailyBlocks);
   const [tasks, setTasks] = useState<Task[]>(initialTasks);
-  const [studyData, setStudyData] = useState<StudyDayData>(initialStudyDay);
+
+  // Multi-day Study History State
+  const [studyDays, setStudyDays] = useState<StudyDayItem[]>(() => loadOrMigrateStudyDays());
+  const [selectedStudyDayNumber, setSelectedStudyDayNumber] = useState<number>(CURRENT_STUDY_DAY_NUMBER);
+  const currentStudyDayNumber = CURRENT_STUDY_DAY_NUMBER;
+
+  useEffect(() => {
+    if (typeof localStorage !== 'undefined') {
+      try {
+        localStorage.setItem(STUDY_HISTORY_STORAGE_KEY, JSON.stringify(studyDays));
+      } catch (e) {
+        console.error('Erro ao salvar histórico de estudo no localStorage:', e);
+      }
+    }
+  }, [studyDays]);
+
+  const updateStudyDayField = (dayNumber: number, field: keyof StudyFormFields, value: string) => {
+    setStudyDays(prevDays =>
+      prevDays.map(d => {
+        if (d.dayNumber !== dayNumber) return d;
+        const newAnswers = { ...d.answers, [field]: value };
+        const updated = {
+          ...d,
+          answers: newAnswers,
+          practicalApplication: newAnswers.acao24Horas || d.practicalApplication,
+          difficulties: newAnswers.dificuldadesLeitura || d.difficulties
+        };
+        return recalculateDayStatuses(updated);
+      })
+    );
+  };
+
+  const updateStudyDayItem = (updatedDay: StudyDayItem) => {
+    setStudyDays(prevDays =>
+      prevDays.map(d => {
+        if (d.dayNumber !== updatedDay.dayNumber) return d;
+        return recalculateDayStatuses(updatedDay);
+      })
+    );
+  };
+
+  const resetAllStudyDaysToDay1 = () => {
+    setStudyDays(prevDays => {
+      const resetList = prevDays.map(d => {
+        const isDay1 = d.dayNumber === 1;
+        return {
+          ...d,
+          isCurrentDay: isDay1,
+          overallStatus: (isDay1 ? 'in_progress' : 'pending') as BlockStatus,
+          readingStatus: (isDay1 ? 'in_progress' : 'pending') as BlockStatus,
+          communicationStatus: 'pending' as BlockStatus,
+          reviewStatus: 'pending' as BlockStatus
+        };
+      });
+      if (typeof localStorage !== 'undefined') {
+        try {
+          localStorage.setItem(STUDY_HISTORY_STORAGE_KEY, JSON.stringify(resetList));
+        } catch (e) {
+          console.error('Erro ao salvar reset do histórico:', e);
+        }
+      }
+      return resetList;
+    });
+    setSelectedStudyDayNumber(1);
+  };
+
+  const updateStudyDayBlockStatus = (
+    dayNumber: number,
+    block: 'reading' | 'communication' | 'review',
+    status: BlockStatus
+  ) => {
+    setStudyDays(prevDays =>
+      prevDays.map(d => {
+        if (d.dayNumber !== dayNumber) return d;
+        const updated = { ...d };
+        if (block === 'reading') updated.readingStatus = status;
+        if (block === 'communication') updated.communicationStatus = status;
+        if (block === 'review') updated.reviewStatus = status;
+
+        const completedCount = [
+          updated.readingStatus,
+          updated.communicationStatus,
+          updated.reviewStatus
+        ].filter(s => s === 'completed').length;
+
+        if (completedCount === 3) {
+          updated.overallStatus = 'completed';
+        } else if (completedCount > 0) {
+          updated.overallStatus = 'in_progress';
+        } else {
+          updated.overallStatus = 'pending';
+        }
+
+        updated.nextAction = computeNextAction(updated);
+        return updated;
+      })
+    );
+  };
+
+  const selectedDayItem = studyDays.find(d => d.dayNumber === selectedStudyDayNumber) || studyDays[studyDays.length - 1];
+  const completedBlocksCount = [
+    selectedDayItem.readingStatus,
+    selectedDayItem.communicationStatus,
+    selectedDayItem.reviewStatus
+  ].filter(s => s === 'completed').length;
+  const progressPercentage = Math.round((completedBlocksCount / 3) * 100);
+
+  const studyData: StudyDayData = {
+    dayNumber: selectedDayItem.dayNumber,
+    bookTitle: selectedDayItem.bookTitle,
+    author: selectedDayItem.author,
+    pagesRange: selectedDayItem.pagesRange,
+    progressPercentage,
+    centralIdea: selectedDayItem.title,
+    blockMap: initialStudyDay.blockMap,
+    deepStudySections: selectedDayItem.deepStudySections || initialStudyDay.deepStudySections,
+    savedQuotes: initialStudyDay.savedQuotes,
+    reflectionQuestions: initialStudyDay.reflectionQuestions,
+    exercises: initialStudyDay.exercises,
+    fieldMission: initialStudyDay.fieldMission,
+    extractedTasks: initialStudyDay.extractedTasks,
+    connectedBooks: initialStudyDay.connectedBooks,
+    appIdeas: initialStudyDay.appIdeas
+  };
+
   const [communicationSession, setCommunicationSession] = useState<CommunicationSession>(initialCommunicationSession);
   const [flashcards, setFlashcards] = useState<Flashcard[]>(initialFlashcards);
   const [quizzes, setQuizzes] = useState<ActiveRecallQuiz[]>(initialQuizzes);
-  const [habits, setHabits] = useState(initialHabits);
+  const todayKey = toDateKey(new Date());
+
+  const [baseHabitList, setBaseHabitList] = useState<typeof initialHabits>(() => {
+    const { baseHabitList } = migrateAndLoadHabitsByDate(todayKey, initialHabits);
+    return baseHabitList;
+  });
+
+  const [habitsByDate, setHabitsByDate] = useState<Record<string, Record<string, boolean>>>(() => {
+    const { habitsByDate } = migrateAndLoadHabitsByDate(todayKey, initialHabits);
+    return habitsByDate;
+  });
+
+  useEffect(() => {
+    if (typeof localStorage !== 'undefined') {
+      try {
+        localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(habitsByDate));
+      } catch (e) {
+        console.error('Erro ao salvar alta_performance_habits_by_date no localStorage:', e);
+      }
+    }
+  }, [habitsByDate]);
+
+  const currentWeekKeys = getWeekDateKeys(todayKey);
+
+  const habits = baseHabitList.map(h => {
+    const completedToday = !!habitsByDate[todayKey]?.[h.id];
+    const streak = calculateHabitStreak(h.id, habitsByDate, todayKey);
+    const completedDays = currentWeekKeys.map(wk => !!habitsByDate[wk]?.[h.id]);
+    return {
+      ...h,
+      completedToday,
+      completedDays,
+      streak,
+      bestStreak: Math.max(h.bestStreak || 0, streak)
+    };
+  });
+
   const [projects, setProjects] = useState<Project[]>(initialProjects);
   const [healthMetrics, setHealthMetrics] = useState<HealthMetrics>(initialHealthMetrics);
   const [weeklyReview, setWeeklyReview] = useState<WeeklyReview>(initialWeeklyReview);
+
+  useEffect(() => {
+    const currentState = {
+      user,
+      goal90Days,
+      dailyBlocks,
+      tasks,
+      studyData,
+      studyDays,
+      selectedStudyDayNumber,
+      currentStudyDayNumber,
+      communicationSession,
+      flashcards,
+      quizzes,
+      habits,
+      projects,
+      healthMetrics,
+      weeklyReview
+    };
+
+    if (typeof window !== 'undefined') {
+      (window as any).__ALTA_PERFORMANCE_STATE__ = currentState;
+      try {
+        localStorage.setItem('alta-performance-app-data', JSON.stringify(currentState));
+      } catch (e) {
+        console.error('Erro ao salvar alta-performance-app-data no localStorage:', e);
+      }
+    }
+  }, [
+    user,
+    goal90Days,
+    dailyBlocks,
+    tasks,
+    studyData,
+    communicationSession,
+    flashcards,
+    quizzes,
+    habits,
+    projects,
+    healthMetrics,
+    weeklyReview
+  ]);
   
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
@@ -138,25 +572,43 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const updateReflectionAnswer = (questionId: string, answer: string) => {
-    setStudyData(prev => ({
-      ...prev,
-      reflectionQuestions: prev.reflectionQuestions.map(q => q.id === questionId ? { ...q, answer } : q)
-    }));
+    setStudyDays(prevDays =>
+      prevDays.map(d => {
+        if (d.dayNumber !== selectedStudyDayNumber) return d;
+        const currentQs = d.reflectionQuestions || initialStudyDay.reflectionQuestions;
+        return {
+          ...d,
+          reflectionQuestions: currentQs.map(q => q.id === questionId ? { ...q, answer } : q)
+        };
+      })
+    );
   };
 
   const updateExerciseInput = (exerciseId: string, input: string) => {
-    setStudyData(prev => ({
-      ...prev,
-      exercises: prev.exercises.map(ex => ex.id === exerciseId ? { ...ex, userInput: input } : ex)
-    }));
+    setStudyDays(prevDays =>
+      prevDays.map(d => {
+        if (d.dayNumber !== selectedStudyDayNumber) return d;
+        const currentExs = d.exercises || initialStudyDay.exercises;
+        return {
+          ...d,
+          exercises: currentExs.map(ex => ex.id === exerciseId ? { ...ex, userInput: input } : ex)
+        };
+      })
+    );
   };
 
   const addAppIdea = (idea: string) => {
     if (!idea.trim()) return;
-    setStudyData(prev => ({
-      ...prev,
-      appIdeas: [...prev.appIdeas, idea.trim()]
-    }));
+    setStudyDays(prevDays =>
+      prevDays.map(d => {
+        if (d.dayNumber !== selectedStudyDayNumber) return d;
+        const currentIdeas = d.appIdeas || initialStudyDay.appIdeas;
+        return {
+          ...d,
+          appIdeas: [...currentIdeas, idea.trim()]
+        };
+      })
+    );
   };
 
   const updateCommunicationField = (field: keyof CommunicationSession, value: any) => {
@@ -190,52 +642,52 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     } : q));
   };
 
-  const toggleHabitDay = (id: string, dayIndex: number) => {
-    setHabits(prev => prev.map(h => {
-      if (h.id === id) {
-        const newCompletedDays = [...h.completedDays];
-        newCompletedDays[dayIndex] = !newCompletedDays[dayIndex];
-        const nextCompletedToday = dayIndex === 6 ? newCompletedDays[6] : (newCompletedDays[6] ?? h.completedToday);
-        
-        let currentStreak = 0;
-        for (let i = newCompletedDays.length - 1; i >= 0; i--) {
-          if (newCompletedDays[i]) currentStreak++;
-          else break;
-        }
-
-        return {
-          ...h,
-          completedToday: nextCompletedToday,
-          completedDays: newCompletedDays,
-          streak: currentStreak,
-          bestStreak: Math.max(h.bestStreak, currentStreak)
-        };
-      }
-      return h;
-    }));
-  };
-
-  const resetAllHabitsChecks = () => {
-    setHabits(prev => prev.map(h => ({
-      ...h,
-      completedToday: false,
-      completedDays: [false, false, false, false, false, false, false],
-      streak: 0
-    })));
-  };
-
-  const checkAllHabitsChecks = () => {
-    setHabits(prev => prev.map(h => ({
-      ...h,
-      completedToday: true,
-      completedDays: [true, true, true, true, true, true, true],
-      streak: 7,
-      bestStreak: Math.max(h.bestStreak, 7)
-    })));
+  const toggleHabitForDateKey = (id: string, dateKey: string) => {
+    setHabitsByDate(prev => {
+      const currentDay = prev[dateKey] || {};
+      const newStatus = !currentDay[id];
+      const updatedDay = { ...currentDay, [id]: newStatus };
+      return { ...prev, [dateKey]: updatedDay };
+    });
   };
 
   const toggleHabitToday = (id: string) => {
-    toggleHabitDay(id, 6);
+    toggleHabitForDateKey(id, todayKey);
+  };
+
+  const toggleHabitDay = (id: string, dayIndex: number) => {
+    const wk = currentWeekKeys[dayIndex];
+    if (wk) {
+      toggleHabitForDateKey(id, wk);
+    }
+  };
+
+  const checkAllForSelectedDate = (dateKey: string) => {
+    setHabitsByDate(prev => {
+      const updatedDay: Record<string, boolean> = {};
+      baseHabitList.forEach(h => {
+        updatedDay[h.id] = true;
+      });
+      return { ...prev, [dateKey]: updatedDay };
+    });
+  };
+
+  const clearAllForSelectedDate = (dateKey: string) => {
+    setHabitsByDate(prev => {
+      const updatedDay: Record<string, boolean> = {};
+      baseHabitList.forEach(h => {
+        updatedDay[h.id] = false;
+      });
+      return { ...prev, [dateKey]: updatedDay };
+    });
+  };
+
+  const resetAllHabitsChecks = () => {
+    clearAllForSelectedDate(todayKey);
+  };
+
+  const checkAllHabitsChecks = () => {
+    checkAllForSelectedDate(todayKey);
   };
 
   const addHabit = (name: string, category: string) => {
@@ -249,7 +701,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       completedToday: true,
       targetDaysPerWeek: 7
     };
-    setHabits(prev => [...prev, newH]);
+    setBaseHabitList(prev => [...prev, newH]);
+    setHabitsByDate(prev => {
+      const currentDay = prev[todayKey] || {};
+      return {
+        ...prev,
+        [todayKey]: {
+          ...currentDay,
+          [newH.id]: true
+        }
+      };
+    });
   };
 
   const toggleProjectTask = (projectId: string, taskId: string) => {
@@ -314,6 +776,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   return (
     <AppContext.Provider
       value={{
+        theme,
+        setTheme,
         activeTab,
         setActiveTab,
         user,
@@ -324,6 +788,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         toggleTask,
         addTask,
         studyData,
+        studyDays,
+        selectedStudyDayNumber,
+        currentStudyDayNumber,
+        setSelectedStudyDayNumber,
+        updateStudyDayField,
+        updateStudyDayBlockStatus,
+        updateStudyDayItem,
+        resetAllStudyDaysToDay1,
         updateReflectionAnswer,
         updateExerciseInput,
         addAppIdea,
@@ -335,10 +807,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         quizzes,
         gradeQuiz,
         habits,
+        habitsByDate,
         toggleHabitToday,
         toggleHabitDay,
+        toggleHabitForDateKey,
         resetAllHabitsChecks,
         checkAllHabitsChecks,
+        checkAllForSelectedDate,
+        clearAllForSelectedDate,
         addHabit,
         projects,
         toggleProjectTask,

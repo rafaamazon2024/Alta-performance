@@ -1,6 +1,6 @@
 {
   "name": "Alta Performance",
-  "description": "Aplicativo de alta performance para transformar conhecimento em comportamento com metas, estudos, prática de comunicação e revisões.",
+  "description": "Sistema de Gestão de Alta Performance, Hábitos, Foco e Metas Pessoais e Profissionais",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

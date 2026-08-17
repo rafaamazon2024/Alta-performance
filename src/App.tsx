@@ -1,5 +1,6 @@
 import React from 'react';
 import { AppProvider, useApp } from './context/AppContext';
+import { RadioProvider } from './context/RadioContext';
 import { Header } from './components/layout/Header';
 import { Navigation } from './components/layout/Navigation';
 import { HomeScreen } from './components/screens/HomeScreen';
@@ -10,9 +11,13 @@ import { HabitsScreen } from './components/screens/HabitsScreen';
 import { ProjectsScreen } from './components/screens/ProjectsScreen';
 import { HealthScreen } from './components/screens/HealthScreen';
 import { WeeklyReviewScreen } from './components/screens/WeeklyReviewScreen';
+import { AIAssistantScreen } from './components/screens/AIAssistantScreen';
 import { ProfileModal } from './components/modals/ProfileModal';
 import { SettingsModal } from './components/modals/SettingsModal';
 import { LoginScreen } from './components/screens/LoginScreen';
+import { FloatingRadioBar } from './components/radio/FloatingRadioBar';
+import { RadioModal } from './components/radio/RadioModal';
+import { PwaStatusBanner } from './components/common/PwaStatusBanner';
 
 function MainLayout() {
   const { activeTab, isAuthenticated, isSidebarCollapsed } = useApp();
@@ -39,13 +44,18 @@ function MainLayout() {
         return <HealthScreen />;
       case 'weekly_review':
         return <WeeklyReviewScreen />;
+      case 'ai_assistant':
+        return <AIAssistantScreen />;
       default:
         return <HomeScreen />;
     }
   };
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-slate-900 font-sans antialiased selection:bg-orange-500 selection:text-white">
+    <div className="min-h-screen bg-[#F8FAFC] dark:bg-slate-950 text-slate-900 dark:text-slate-100 font-sans antialiased selection:bg-orange-500 selection:text-white transition-colors duration-200">
+      {/* PWA & Offline Status Alerts */}
+      <PwaStatusBanner />
+
       {/* Sidebar & Bottom Navigation */}
       <Navigation />
 
@@ -58,6 +68,10 @@ function MainLayout() {
         </main>
       </div>
 
+      {/* Radio Widgets & Modals */}
+      <FloatingRadioBar />
+      <RadioModal />
+
       {/* Modals */}
       <ProfileModal />
       <SettingsModal />
@@ -68,7 +82,10 @@ function MainLayout() {
 export default function App() {
   return (
     <AppProvider>
-      <MainLayout />
+      <RadioProvider>
+        <MainLayout />
+      </RadioProvider>
     </AppProvider>
   );
 }
+

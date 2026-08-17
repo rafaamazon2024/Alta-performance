@@ -7,8 +7,11 @@ export type NavigationTab =
   | 'projects' 
   | 'health' 
   | 'weekly_review'
+  | 'ai_assistant'
   | 'profile'
   | 'settings';
+
+export * from './ai';
 
 export interface UserProfile {
   name: string;
@@ -62,12 +65,145 @@ export interface Task {
   dueDate?: string;
 }
 
+export type BlockStatus = 'completed' | 'in_progress' | 'pending' | 'revisao_necessaria';
+
+export interface ComprehensionExercise {
+  id: string;
+  question: string;
+  userAnswer: string;
+  expectedCriteria: string;
+  status: 'nao_iniciado' | 'respondido' | 'revisado';
+  feedback?: string;
+  answeredAt?: string;
+}
+
+export interface PracticalApplicationExercise {
+  id: string;
+  principle: string;
+  realSituation: string;
+  action24h: string;
+  action7d: string;
+  deadline: string;
+  requiredEvidence: string;
+  registeredEvidence: string;
+  status: 'pending' | 'in_progress' | 'completed';
+}
+
+export interface CommunicationExercise {
+  id: string;
+  script: string;
+  expectedDuration: string;
+  initialAttempt: string;
+  initialAudioRef?: string;
+  selfEvaluation: string;
+  strongPoint: string;
+  pointToCorrect: string;
+  finalAttempt: string;
+  finalAudioRef?: string;
+  status: 'pending' | 'in_progress' | 'completed';
+}
+
+export interface ActiveRecallExercise {
+  id: string;
+  question: string;
+  userAnswer: string;
+  result: 'acertou' | 'errou' | 'parcial' | 'nao_respondido';
+  difficulty: 'facil' | 'medio' | 'dificil';
+  feedback?: string;
+}
+
+export interface DayFlashcard {
+  id: string;
+  front: string;
+  back: string;
+  rating: 'facil' | 'medio' | 'dificil' | 'nao_revisado';
+  lastReviewed?: string;
+  nextReview?: string;
+  correctCount: number;
+  errorCount: number;
+}
+
+export interface ScheduledReview {
+  id: string;
+  intervalName: '1_dia' | '3_dias' | '7_dias' | '30_dias';
+  intervalLabel: string;
+  dueDate: string;
+  completedDate?: string;
+  result?: string;
+  perceivedRetention?: 'Alta' | 'Média' | 'Baixa' | 'Pendente';
+  itemsToReview?: string[];
+  status: 'pending' | 'completed';
+}
+
+export interface StudyDayContent {
+  accessed: boolean;
+  summaryOverview?: string;
+  keyPoints?: string[];
+}
+
+export interface StudyFormFields {
+  necessidadeConcreta: string;
+  horarioAmbiente: string;
+  dificuldadesLeitura: string;
+  formaRegistro: string;
+  formaExplicacao: string;
+  ideiaPrincipal: string;
+  motivoImportancia: string;
+  acao24Horas: string;
+  acaoSeteDias: string;
+  evidenciaExecucao: string;
+  decisaoEscolhida: string;
+  ferramentasDisponiveis: string;
+  comportamentoDiario: string;
+}
+
 export interface DeepStudySection {
   id: string;
   pageRange: string;
   title: string;
   content: string;
   keyTakeaway: string;
+}
+
+export interface StudyDayItem {
+  id: string;
+  dayNumber: number;
+  bookTitle: string;
+  author: string;
+  startPage: number;
+  endPage: number;
+  pagesRange: string;
+  title: string;
+  date?: string;
+  readingStatus: BlockStatus;
+  communicationStatus: BlockStatus;
+  reviewStatus: BlockStatus;
+  overallStatus: BlockStatus;
+  answers: StudyFormFields;
+  practicalApplication: string;
+  difficulties: string;
+  nextAction: string;
+  isCurrentDay?: boolean;
+  content?: StudyDayContent;
+  comprehensionExercises?: ComprehensionExercise[];
+  practicalApplications?: PracticalApplicationExercise[];
+  communicationExercise?: CommunicationExercise;
+  activeRecallExercises?: ActiveRecallExercise[];
+  dayFlashcards?: DayFlashcard[];
+  scheduledReviews?: ScheduledReview[];
+  deepStudySections?: DeepStudySection[];
+  reflectionQuestions?: {
+    id: string;
+    question: string;
+    answer: string;
+  }[];
+  exercises?: {
+    id: string;
+    title: string;
+    instruction: string;
+    userInput: string;
+  }[];
+  appIdeas?: string[];
 }
 
 export interface StudyDayData {

@@ -79,7 +79,7 @@ export const ProfileModal: React.FC = () => {
           </span>
           <div className="grid grid-cols-2 gap-2 text-xs">
             <div className="p-2.5 bg-slate-50 rounded-xl border border-slate-200 font-semibold text-slate-800 flex items-center gap-2">
-              <span>🔥 14 Dias Consecutivos</span>
+              <span>🔥 {user.currentStreak} Dias Consecutivos</span>
             </div>
             <div className="p-2.5 bg-slate-50 rounded-xl border border-slate-200 font-semibold text-slate-800 flex items-center gap-2">
               <span>🎙️ 10 Sínteses em Voz Alta</span>
