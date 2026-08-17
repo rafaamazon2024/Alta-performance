@@ -120,25 +120,39 @@ try {
 
   # 6. Mescla o package.json: pega o do zip (para novas dependencias) e
   #    reaplica nome, versao e as dependencias de deploy.
+  #    Feito via Node para preservar a formatacao padrao de JSON --
+  #    o ConvertTo-Json do PowerShell 5.1 gera indentacao fora do padrao.
   $pkgRepoPath = Join-Path $raiz 'package.json'
-  $pkgRepo = Get-Content $pkgRepoPath -Raw | ConvertFrom-Json
-  $pkgZip = Get-Content (Join-Path $temp 'package.json') -Raw | ConvertFrom-Json
+  $pkgZipPath = Join-Path $temp 'package.json'
 
-  $pkgZip.name = $pkgRepo.name
-  $pkgZip.version = $pkgRepo.version
+  $mergeScript = @'
+const fs = require('fs');
+const [repoPath, zipPath] = process.argv.slice(2);
+const repo = JSON.parse(fs.readFileSync(repoPath, 'utf8'));
+const novo = JSON.parse(fs.readFileSync(zipPath, 'utf8'));
 
-  foreach ($dep in @('@vercel/node')) {
-    if ($pkgRepo.devDependencies.PSObject.Properties[$dep]) {
-      $valor = $pkgRepo.devDependencies.$dep
-      if ($pkgZip.devDependencies.PSObject.Properties[$dep]) {
-        $pkgZip.devDependencies.$dep = $valor
-      } else {
-        $pkgZip.devDependencies | Add-Member -NotePropertyName $dep -NotePropertyValue $valor
-      }
-    }
+novo.name = repo.name;
+novo.version = repo.version;
+
+for (const dep of ['@vercel/node']) {
+  const valor = repo.devDependencies && repo.devDependencies[dep];
+  if (valor) {
+    novo.devDependencies = novo.devDependencies || {};
+    novo.devDependencies[dep] = valor;
   }
+}
 
-  ($pkgZip | ConvertTo-Json -Depth 20) | Set-Content $pkgRepoPath -Encoding utf8
+fs.writeFileSync(repoPath, JSON.stringify(novo, null, 2) + '\n');
+'@
+
+  $mergeFile = Join-Path ([System.IO.Path]::GetTempPath()) ("merge-pkg-" + [guid]::NewGuid().ToString('N').Substring(0, 8) + ".cjs")
+  Set-Content -Path $mergeFile -Value $mergeScript -Encoding utf8
+  try {
+    & node $mergeFile $pkgRepoPath $pkgZipPath
+    if ($LASTEXITCODE -ne 0) { throw "Falha ao mesclar o package.json." }
+  } finally {
+    Remove-Item $mergeFile -Force -ErrorAction SilentlyContinue
+  }
   Write-Host "  atualizado: package.json (nome, versao e @vercel/node preservados)" -ForegroundColor Green
 }
 finally {
