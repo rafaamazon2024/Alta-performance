@@ -11,7 +11,8 @@ export const Header: React.FC = () => {
 
   const getTabTitle = () => {
     switch (activeTab) {
-      case 'today': return 'Hoje • Dashboard';
+      case 'today': return 'Centro de estudos';
+      case 'legacy_home': return 'Painel anterior · legado';
       case 'study': return 'Caderno de Estudo';
       case 'communication': return 'Prática de Comunicação';
       case 'review': return 'Memorização & Revisão';

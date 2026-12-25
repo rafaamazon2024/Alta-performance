@@ -1,5 +1,6 @@
 export type NavigationTab = 
   | 'today' 
+  | 'legacy_home'
   | 'study' 
   | 'communication' 
   | 'review' 
@@ -125,7 +126,7 @@ export interface DayFlashcard {
 
 export interface ScheduledReview {
   id: string;
-  intervalName: '1_dia' | '3_dias' | '7_dias' | '30_dias';
+  intervalName: '1_dia' | '3_dias' | '7_dias' | '14_dias' | '30_dias';
   intervalLabel: string;
   dueDate: string;
   completedDate?: string;
@@ -179,6 +180,7 @@ export interface StudyDayItem {
   communicationStatus: BlockStatus;
   reviewStatus: BlockStatus;
   overallStatus: BlockStatus;
+  blockCompletedOn?: Partial<Record<'reading'|'communication'|'review', string>>;
   answers: StudyFormFields;
   practicalApplication: string;
   difficulties: string;

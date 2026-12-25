@@ -5,11 +5,9 @@ import { buildStudyContext } from './studyContextService';
 import { buildCommunicationContext } from './communicationContextService';
 
 function getFullAIContext(): string {
-  const knowledge = 'Você é o tutor de Padrões de Alta Performance. Considere somente os dados reais do ciclo ativo abaixo. Não confunda exemplos do ciclo antigo com resultados atuais. Não invente páginas, progresso ou evidências.';
-  const habitContext = buildHabitContext();
+  const knowledge = 'Você é o tutor de Padrões de Alta Performance. Considere somente os dados reais do ciclo ativo abaixo. Não confunda exemplos do ciclo antigo com resultados atuais. Não invente páginas, progresso ou evidências. Seu escopo é leitura, memória, comunicação e aplicação intelectual. Para agenda, hábitos, saúde e metas gerais, oriente a usar o General Valente.';
   const studyContext = buildStudyContext();
-  const commContext = '';
-  return `${knowledge}\n\n${habitContext}\n\n${studyContext}\n\n${commContext}`;
+  return `${knowledge}\n\n${studyContext}`;
 }
 
 function chooseProviderForAuto(message: string): 'openai' | 'gemini' {
