@@ -1,5 +1,5 @@
 // Service Worker para Alta Performance (PWA & Offline Support)
-const CACHE_NAME = 'alta-performance-v1';
+const CACHE_NAME = 'alta-performance-v2-study-cycle';
 
 const STATIC_ASSETS = [
   '/',

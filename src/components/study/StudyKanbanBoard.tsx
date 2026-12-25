@@ -292,14 +292,14 @@ export const StudyKanbanBoard: React.FC<StudyKanbanBoardProps> = ({
         <div>
           <div className="flex items-center gap-2">
             <span className="bg-orange-100 dark:bg-orange-950/80 text-orange-700 dark:text-orange-300 border border-orange-200 dark:border-orange-800 text-xs font-black px-2.5 py-0.5 rounded-full uppercase tracking-wider flex items-center gap-1">
-              <Layers className="w-3.5 h-3.5" /> Quadro Kanban Interativo (31 Dias)
+              <Layers className="w-3.5 h-3.5" /> Quadro de estudos ({studyDays.length} dias)
             </span>
           </div>
           <h2 className="text-xl font-black text-slate-900 dark:text-slate-100 mt-1">
             Organização Visual & Arraste dos Estudos
           </h2>
           <p className="text-xs text-slate-500 dark:text-slate-400 font-medium mt-0.5">
-            Arraste os cartões entre as colunas ou clique em <strong className="text-orange-600 dark:text-orange-400">Estudar</strong> para abrir a página/pop-up completa do dia.
+            Selecione um cartão ou clique em <strong className="text-orange-600 dark:text-orange-400">Estudar</strong> para abrir a página/pop-up completa do dia.
           </p>
         </div>
 
@@ -346,7 +346,7 @@ export const StudyKanbanBoard: React.FC<StudyKanbanBoardProps> = ({
                 : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700'
             }`}
           >
-            Todos (31 Dias)
+            Todos ({studyDays.length} dias)
           </button>
           <button
             onClick={() => setFilterWeek('w1')}
@@ -565,7 +565,7 @@ export const StudyKanbanBoard: React.FC<StudyKanbanBoardProps> = ({
               <div className="text-center py-8 px-4 rounded-xl border border-dashed border-emerald-200 dark:border-emerald-900/40">
                 <CheckCircle2 className="w-8 h-8 text-emerald-400 mx-auto mb-2 opacity-40" />
                 <p className="text-xs font-bold text-emerald-800/70 dark:text-emerald-300/70">
-                  Arraste os cartões para cá ao concluir seus estudos!
+                  Os dias concluídos aparecerão aqui automaticamente.
                 </p>
               </div>
             ) : (

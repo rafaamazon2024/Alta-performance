@@ -27,7 +27,7 @@ export const HomeScreen: React.FC = () => {
     habits,
     toggleHabitToday,
     setActiveTab,
-    studyData
+    studyData, studyDays, currentStudyDayNumber, setSelectedStudyDayNumber, cycleNumber
   } = useApp();
 
   const getGreeting = () => {
@@ -37,6 +37,9 @@ export const HomeScreen: React.FC = () => {
     return "Boa noite";
   };
 
+  const currentDay=studyDays.find(d=>d.dayNumber===currentStudyDayNumber)!;
+  const completedDays=studyDays.filter(d=>d.overallStatus==='completed').length;
+  const goTo=(tab: 'study'|'communication'|'review')=>{setSelectedStudyDayNumber(currentStudyDayNumber);setActiveTab(tab)};
   const completedBlocksCount = dailyBlocks.filter(b => b.completed).length;
   const cycleSteps = [
     { label: "Aprender", desc: "Leitura focada", icon: BookOpen, active: true },
@@ -56,7 +59,7 @@ export const HomeScreen: React.FC = () => {
         <div className="relative z-10">
           <div className="inline-flex items-center gap-2 bg-slate-800/80 border border-slate-700/60 px-3 py-1 rounded-full text-xs font-medium text-orange-400 mb-2">
             <Sparkles className="w-3.5 h-3.5" />
-            <span>Ciclo Diário de Performance</span>
+            <span>Ciclo {cycleNumber} • {completedDays}/{studyDays.length} dias preparados concluídos</span>
           </div>
           <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
             {getGreeting()}, {user.name.split(' ')[0]}!
@@ -68,13 +71,13 @@ export const HomeScreen: React.FC = () => {
 
         {/* Active Study Day Badge */}
         <div
-          onClick={() => setActiveTab('study')}
+          onClick={() => goTo('study')}
           className="relative z-10 flex items-center gap-3.5 self-start sm:self-center bg-slate-800/90 hover:bg-slate-800 border border-slate-700/90 hover:border-orange-500/50 p-3.5 rounded-2xl cursor-pointer transition-all shadow-md group"
           title="Ir para o Caderno de Estudo do Dia"
         >
           <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-orange-500 to-amber-600 flex flex-col items-center justify-center text-white shrink-0 shadow-md">
             <span className="text-[10px] font-extrabold uppercase leading-none opacity-90">DIA</span>
-            <span className="text-lg font-black leading-none mt-0.5">{studyData.dayNumber}</span>
+            <span className="text-lg font-black leading-none mt-0.5">{currentDay.dayNumber}</span>
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-1.5">
@@ -83,64 +86,16 @@ export const HomeScreen: React.FC = () => {
               </span>
             </div>
             <span className="text-xs font-bold text-white block truncate mt-0.5 group-hover:text-orange-300 transition-colors">
-              {studyData.pagesRange}
+              {currentDay.pagesRange}
             </span>
             <span className="text-[11px] text-slate-300 font-medium flex items-center gap-1 truncate max-w-[200px] sm:max-w-[240px]">
               <BookOpen className="w-3 h-3 text-orange-400 shrink-0" />
-              {studyData.centralIdea}
+              {currentDay.title}
             </span>
           </div>
           <ArrowRight className="w-4 h-4 text-slate-400 group-hover:text-orange-400 group-hover:translate-x-0.5 transition-all shrink-0 ml-1 hidden sm:block" />
         </div>
       </div>
-
-      {/* 2. MAIN 90-DAY GOAL CARD */}
-      <section className="bg-white dark:bg-slate-900 p-6 rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-sm relative overflow-hidden">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-orange-100 dark:bg-orange-950/60 text-orange-600 dark:text-orange-400 flex items-center justify-center font-bold">
-              <Target className="w-5 h-5" />
-            </div>
-            <div>
-              <span className="text-xs font-bold uppercase tracking-wider text-orange-600 dark:text-orange-400">
-                Meta Principal do Ciclo (90 Dias)
-              </span>
-              <h3 className="text-lg font-bold text-slate-900 dark:text-slate-100">
-                "{goal90Days.title}"
-              </h3>
-            </div>
-          </div>
-          <div className="flex items-center gap-2 self-start sm:self-center">
-            <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 px-3 py-1 rounded-full flex items-center gap-1">
-              <Clock className="w-3.5 h-3.5 text-slate-400" /> {goal90Days.daysRemaining} dias restantes
-            </span>
-          </div>
-        </div>
-
-        {/* Progress Bar */}
-        <div className="space-y-2 mb-4">
-          <div className="flex justify-between text-xs font-bold text-slate-700 dark:text-slate-300">
-            <span>Progresso Acumulado</span>
-            <span className="text-orange-600 dark:text-orange-400 font-extrabold">{goal90Days.progressPercentage}% Concluído</span>
-          </div>
-          <div className="w-full bg-slate-100 dark:bg-slate-800 h-3 rounded-full overflow-hidden p-0.5 border border-slate-200/60 dark:border-slate-700/60">
-            <div
-              className="bg-gradient-to-r from-orange-500 to-amber-500 h-full rounded-full transition-all duration-700"
-              style={{ width: `${goal90Days.progressPercentage}%` }}
-            />
-          </div>
-        </div>
-
-        {/* Key Results Checklist */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
-          {goal90Days.keyResults.map(kr => (
-            <div key={kr.id} className="flex items-start gap-2 text-xs text-slate-700 dark:text-slate-300">
-              <CheckCircle2 className={`w-4 h-4 shrink-0 mt-0.5 ${kr.completed ? 'text-emerald-500' : 'text-slate-300 dark:text-slate-600'}`} />
-              <span className={kr.completed ? 'line-through text-slate-400 dark:text-slate-500' : 'font-medium'}>{kr.description}</span>
-            </div>
-          ))}
-        </div>
-      </section>
 
       {/* 3. CYCLE INDICATOR BAR (Aprender -> Explicar -> Memorizar -> Aplicar -> Revisar) */}
       <section className="bg-slate-900 dark:bg-slate-900 text-white p-5 rounded-3xl shadow-sm border border-slate-800">
@@ -242,7 +197,7 @@ export const HomeScreen: React.FC = () => {
                     {block.completed ? 'Concluído Hoje' : 'Pendente'}
                   </span>
                   <button
-                    onClick={() => setActiveTab(tabTarget)}
+                    onClick={() => goTo(tabTarget)}
                     className="inline-flex items-center gap-1 text-xs font-bold text-slate-900 dark:text-slate-100 hover:text-orange-600 dark:hover:text-orange-400 transition-colors group cursor-pointer"
                   >
                     <span>Acessar Bloco</span>
@@ -252,6 +207,54 @@ export const HomeScreen: React.FC = () => {
               </div>
             );
           })}
+        </div>
+      </section>
+
+      {/* 2. MAIN 90-DAY GOAL CARD */}
+      <section className="bg-white dark:bg-slate-900 p-6 rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-sm relative overflow-hidden">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-2xl bg-orange-100 dark:bg-orange-950/60 text-orange-600 dark:text-orange-400 flex items-center justify-center font-bold">
+              <Target className="w-5 h-5" />
+            </div>
+            <div>
+              <span className="text-xs font-bold uppercase tracking-wider text-orange-600 dark:text-orange-400">
+                Meta Principal do Ciclo (90 Dias)
+              </span>
+              <h3 className="text-lg font-bold text-slate-900 dark:text-slate-100">
+                "{goal90Days.title}"
+              </h3>
+            </div>
+          </div>
+          <div className="flex items-center gap-2 self-start sm:self-center">
+            <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 px-3 py-1 rounded-full flex items-center gap-1">
+              <Clock className="w-3.5 h-3.5 text-slate-400" /> {goal90Days.daysRemaining} dias restantes
+            </span>
+          </div>
+        </div>
+
+        {/* Progress Bar */}
+        <div className="space-y-2 mb-4">
+          <div className="flex justify-between text-xs font-bold text-slate-700 dark:text-slate-300">
+            <span>Progresso Acumulado</span>
+            <span className="text-orange-600 dark:text-orange-400 font-extrabold">{goal90Days.progressPercentage}% Concluído</span>
+          </div>
+          <div className="w-full bg-slate-100 dark:bg-slate-800 h-3 rounded-full overflow-hidden p-0.5 border border-slate-200/60 dark:border-slate-700/60">
+            <div
+              className="bg-gradient-to-r from-orange-500 to-amber-500 h-full rounded-full transition-all duration-700"
+              style={{ width: `${goal90Days.progressPercentage}%` }}
+            />
+          </div>
+        </div>
+
+        {/* Key Results Checklist */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+          {goal90Days.keyResults.map(kr => (
+            <div key={kr.id} className="flex items-start gap-2 text-xs text-slate-700 dark:text-slate-300">
+              <CheckCircle2 className={`w-4 h-4 shrink-0 mt-0.5 ${kr.completed ? 'text-emerald-500' : 'text-slate-300 dark:text-slate-600'}`} />
+              <span className={kr.completed ? 'line-through text-slate-400 dark:text-slate-500' : 'font-medium'}>{kr.description}</span>
+            </div>
+          ))}
         </div>
       </section>
 
@@ -273,13 +276,13 @@ export const HomeScreen: React.FC = () => {
             </h4>
             
             <p className="text-slate-300 text-xs sm:text-sm leading-relaxed mb-4 bg-slate-800/80 p-4 rounded-2xl border border-slate-700/60">
-              "{studyData.fieldMission}"
+              {currentDay.practicalApplications?.[0]?.principle || currentDay.nextAction}
             </p>
 
             <div className="space-y-2 text-xs">
               <div className="flex items-center gap-2 text-slate-300">
                 <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
-                <span>Ler 10 páginas (Pág 21-30)</span>
+                <span>Ler {currentDay.pagesRange}</span>
               </div>
               <div className="flex items-center gap-2 text-slate-300">
                 <Circle className="w-4 h-4 text-orange-400 shrink-0" />
@@ -287,13 +290,13 @@ export const HomeScreen: React.FC = () => {
               </div>
               <div className="flex items-center gap-2 text-slate-300">
                 <Circle className="w-4 h-4 text-slate-500 shrink-0" />
-                <span>Revisar 5 ideias-chave em flashcards</span>
+                <span>Revisar os flashcards do dia</span>
               </div>
             </div>
           </div>
 
           <button
-            onClick={() => setActiveTab('study')}
+            onClick={() => goTo('study')}
             className="mt-6 w-full py-3 px-4 bg-orange-500 hover:bg-orange-600 text-white font-bold rounded-2xl text-xs transition-colors flex items-center justify-center gap-2 shadow-sm cursor-pointer"
           >
             <span>Ir para o Caderno de Estudo</span>
@@ -310,12 +313,12 @@ export const HomeScreen: React.FC = () => {
                 <h4 className="text-base font-bold text-slate-900 dark:text-slate-100">Tarefas Prioritárias</h4>
               </div>
               <span className="text-xs font-bold text-slate-500 dark:text-slate-400">
-                {tasks.filter(t => t.completed).length}/{tasks.length} Concluídas
+                {tasks.filter(t => t.category==='projeto' && t.completed).length}/{tasks.filter(t=>t.category==='projeto').length} Concluídas
               </span>
             </div>
 
             <div className="space-y-2 mb-4 max-h-56 overflow-y-auto pr-1">
-              {tasks.map(task => (
+              {tasks.filter(t=>t.category==='projeto').map(task => (
                 <div
                   key={task.id}
                   onClick={() => toggleTask(task.id)}

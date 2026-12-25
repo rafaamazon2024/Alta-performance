@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Layers, RotateCw, CheckCircle2, AlertCircle, Plus, Trash2 } from 'lucide-react';
 import { StudyDayItem, DayFlashcard } from '../../types';
+import { datePlus } from '../../services/studyCycleService';
 
 interface FlashcardsSectionProps {
   day: StudyDayItem;
@@ -22,7 +23,8 @@ export const FlashcardsSection: React.FC<FlashcardsSectionProps> = ({ day, onUpd
       return {
         ...fc,
         rating,
-        lastReviewedAt: new Date().toLocaleDateString('pt-BR'),
+        lastReviewed: datePlus(new Date(),0),
+        nextReview: datePlus(new Date(),rating==='dificil'?1:rating==='medio'?3:7),
         correctCount: (fc.correctCount || 0) + (isCorrect ? 1 : 0),
         errorCount: (fc.errorCount || 0) + (!isCorrect ? 1 : 0)
       };

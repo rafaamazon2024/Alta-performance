@@ -5,10 +5,10 @@ import { buildStudyContext } from './studyContextService';
 import { buildCommunicationContext } from './communicationContextService';
 
 function getFullAIContext(): string {
-  const knowledge = getFormattedKnowledgeContext();
+  const knowledge = 'Você é o tutor de Padrões de Alta Performance. Considere somente os dados reais do ciclo ativo abaixo. Não confunda exemplos do ciclo antigo com resultados atuais. Não invente páginas, progresso ou evidências.';
   const habitContext = buildHabitContext();
   const studyContext = buildStudyContext();
-  const commContext = buildCommunicationContext();
+  const commContext = '';
   return `${knowledge}\n\n${habitContext}\n\n${studyContext}\n\n${commContext}`;
 }
 

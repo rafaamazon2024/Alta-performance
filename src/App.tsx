@@ -6,7 +6,7 @@ import { Navigation } from './components/layout/Navigation';
 import { HomeScreen } from './components/screens/HomeScreen';
 import { StudyScreen } from './components/screens/StudyScreen';
 import { CommunicationScreen } from './components/screens/CommunicationScreen';
-import { ReviewScreen } from './components/screens/ReviewScreen';
+import { StudyPracticeScreen } from './components/screens/StudyPracticeScreen';
 import { HabitsScreen } from './components/screens/HabitsScreen';
 import { ProjectsScreen } from './components/screens/ProjectsScreen';
 import { HealthScreen } from './components/screens/HealthScreen';
@@ -20,7 +20,7 @@ import { RadioModal } from './components/radio/RadioModal';
 import { PwaStatusBanner } from './components/common/PwaStatusBanner';
 
 function MainLayout() {
-  const { activeTab, isAuthenticated, isSidebarCollapsed } = useApp();
+  const { activeTab, isAuthenticated, isSidebarCollapsed, storageError } = useApp();
 
   if (!isAuthenticated) {
     return <LoginScreen />;
@@ -33,9 +33,9 @@ function MainLayout() {
       case 'study':
         return <StudyScreen />;
       case 'communication':
-        return <CommunicationScreen />;
+        return <StudyPracticeScreen key="communication" mode="communication" />;
       case 'review':
-        return <ReviewScreen />;
+        return <StudyPracticeScreen key="review" mode="review" />;
       case 'habits':
         return <HabitsScreen />;
       case 'projects':
@@ -64,6 +64,7 @@ function MainLayout() {
         <Header />
 
         <main className="flex-1 p-3.5 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto pb-28 lg:pb-8">
+          {storageError && <div role="alert" className="mb-3 rounded-xl p-3 bg-red-100 text-red-800">{storageError}</div>}
           {renderActiveScreen()}
         </main>
       </div>

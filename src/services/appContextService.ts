@@ -52,7 +52,7 @@ export function getCurrentAppData(): AppStateData {
   let dataFromLocalStorage: AppStateData = {};
   if (typeof localStorage !== 'undefined') {
     try {
-      const saved = localStorage.getItem('alta-performance-app-data');
+      const saved = localStorage.getItem('alta-performance-app-data-v2') || localStorage.getItem('alta-performance-app-data');
       if (saved) {
         dataFromLocalStorage = JSON.parse(saved);
       }

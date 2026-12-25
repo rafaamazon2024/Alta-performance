@@ -1,6 +1,6 @@
 import { initialStudyDay } from '../data/mockData';
 import { StudyDayData, StudyDayItem, StudyFormFields } from '../types';
-import { loadOrMigrateStudyDays, CURRENT_STUDY_DAY_NUMBER } from './studyHistoryService';
+import { openStudyCycle, currentDayNumber, freshStudyDays } from './studyCycleService';
 
 const STUDY_STORAGE_KEY = 'alta-performance-estudo-dia-3';
 
@@ -24,9 +24,9 @@ const defaultFormValues: StudyFormFields = {
  * Lê os dados reais de Estudo salvos no aplicativo e gera um contexto organizado em texto para o Assistente IA.
  */
 export function buildStudyContext(): string {
-  let studyDays: StudyDayItem[] = loadOrMigrateStudyDays();
-  let selectedDayNumber = CURRENT_STUDY_DAY_NUMBER;
-  let currentProgressDayNumber = CURRENT_STUDY_DAY_NUMBER;
+  let studyDays: StudyDayItem[]; try { studyDays=openStudyCycle(localStorage).days; } catch {studyDays=freshStudyDays();}
+  let selectedDayNumber = currentDayNumber(studyDays);
+  let currentProgressDayNumber = selectedDayNumber;
   let studyData: StudyDayData = initialStudyDay;
 
   if (typeof window !== 'undefined' && (window as any).__ALTA_PERFORMANCE_STATE__) {

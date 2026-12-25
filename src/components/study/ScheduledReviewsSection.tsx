@@ -8,12 +8,7 @@ interface ScheduledReviewsSectionProps {
 }
 
 export const ScheduledReviewsSection: React.FC<ScheduledReviewsSectionProps> = ({ day, onUpdateDay }) => {
-  const reviews = day.scheduledReviews || [
-    { id: 'rev-1', cycle: '1 dia', dueDate: 'Amanhã', status: 'pending', perceivedRetention: 'Media' },
-    { id: 'rev-3', cycle: '3 dias', dueDate: 'Em 3 dias', status: 'pending', perceivedRetention: 'Media' },
-    { id: 'rev-7', cycle: '7 dias', dueDate: 'Em 7 dias', status: 'pending', perceivedRetention: 'Media' },
-    { id: 'rev-30', cycle: '30 dias', dueDate: 'Em 30 dias', status: 'pending', perceivedRetention: 'Media' }
-  ];
+  const reviews=day.scheduledReviews || [];
 
   const handleToggleReview = (id: string) => {
     const updated = reviews.map(r => {
@@ -22,7 +17,7 @@ export const ScheduledReviewsSection: React.FC<ScheduledReviewsSectionProps> = (
       return {
         ...r,
         status: (isPending ? 'completed' : 'pending') as ScheduledReview['status'],
-        completedAt: isPending ? new Date().toLocaleDateString('pt-BR') : undefined
+        completedDate: isPending ? new Date().toISOString() : undefined
       };
     });
 
@@ -32,7 +27,7 @@ export const ScheduledReviewsSection: React.FC<ScheduledReviewsSectionProps> = (
     });
   };
 
-  const handleRetentionChange = (id: string, retention: 'Alta' | 'Media' | 'Baixa') => {
+  const handleRetentionChange = (id: string, retention: 'Alta' | 'Média' | 'Baixa') => {
     const updated = reviews.map(r => {
       if (r.id !== id) return r;
       return { ...r, perceivedRetention: retention };
@@ -58,7 +53,7 @@ export const ScheduledReviewsSection: React.FC<ScheduledReviewsSectionProps> = (
           >
             <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-700 pb-2">
               <span className="text-xs font-extrabold text-orange-500 flex items-center gap-1">
-                <Calendar className="w-3.5 h-3.5" /> Ciclo: {rev.cycle}
+                <Calendar className="w-3.5 h-3.5" /> Ciclo: {rev.intervalLabel}
               </span>
 
               {rev.status === 'completed' ? (
@@ -74,11 +69,11 @@ export const ScheduledReviewsSection: React.FC<ScheduledReviewsSectionProps> = (
 
             <div className="space-y-1">
               <p className="text-xs text-slate-600 dark:text-slate-300 font-medium">
-                Data prevista: <span className="font-bold text-slate-900 dark:text-slate-100">{rev.dueDate}</span>
+                Data prevista: <span className="font-bold text-slate-900 dark:text-slate-100">{rev.dueDate ? rev.dueDate.split("-").reverse().join("/") : "Após concluir a memorização"}</span>
               </p>
-              {rev.completedAt && (
+              {rev.completedDate && (
                 <p className="text-[10px] text-emerald-600 dark:text-emerald-400 font-semibold">
-                  Realizada em: {rev.completedAt}
+                  Realizada em: {rev.completedDate}
                 </p>
               )}
             </div>
@@ -101,9 +96,9 @@ export const ScheduledReviewsSection: React.FC<ScheduledReviewsSectionProps> = (
                 </button>
                 <button
                   type="button"
-                  onClick={() => handleRetentionChange(rev.id, 'Media')}
+                  onClick={() => handleRetentionChange(rev.id, 'Média')}
                   className={`px-2 py-0.5 rounded-md text-[10px] font-bold transition-colors cursor-pointer ${
-                    rev.perceivedRetention === 'Media'
+                    rev.perceivedRetention === 'Média'
                       ? 'bg-amber-500 text-white'
                       : 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300'
                   }`}
@@ -126,7 +121,7 @@ export const ScheduledReviewsSection: React.FC<ScheduledReviewsSectionProps> = (
 
             <button
               type="button"
-              onClick={() => handleToggleReview(rev.id)}
+              disabled={!rev.dueDate} onClick={() => handleToggleReview(rev.id)}
               className={`w-full py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1 ${
                 rev.status === 'completed'
                   ? 'bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200'
