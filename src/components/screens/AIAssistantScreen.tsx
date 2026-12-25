@@ -47,7 +47,7 @@ const loadMessagesFromStorage = (): AIMessage[] => {
     {
       id: `welcome_${Date.now()}`,
       sender: 'assistant',
-      content: 'Olá! Sou o seu Assistente IA. Como posso ajudar com seus estudos, tarefas ou planos hoje?',
+      content: 'Olá! Sou o seu tutor de estudos. Vamos aprofundar a leitura, praticar a memória ou treinar a comunicação?',
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       providerUsed: 'auto',
       modelName: 'Assistente Inicial',

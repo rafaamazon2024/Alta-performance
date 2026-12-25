@@ -1,8 +1,10 @@
 import React from 'react';
+import { GeneralBridgeProvider, useGeneralBridge } from './integration/GeneralBridge';
 import { AppProvider, useApp } from './context/AppContext';
 import { RadioProvider } from './context/RadioContext';
 import { Header } from './components/layout/Header';
 import { Navigation } from './components/layout/Navigation';
+import { LegacyHomeScreen } from './components/screens/LegacyHomeScreen';
 import { HomeScreen } from './components/screens/HomeScreen';
 import { StudyScreen } from './components/screens/StudyScreen';
 import { CommunicationScreen } from './components/screens/CommunicationScreen';
@@ -21,6 +23,7 @@ import { PwaStatusBanner } from './components/common/PwaStatusBanner';
 
 function MainLayout() {
   const { activeTab, isAuthenticated, isSidebarCollapsed, storageError } = useApp();
+  const bridge=useGeneralBridge();
 
   if (!isAuthenticated) {
     return <LoginScreen />;
@@ -28,6 +31,7 @@ function MainLayout() {
 
   const renderActiveScreen = () => {
     switch (activeTab) {
+      case 'legacy_home': return <LegacyHomeScreen />;
       case 'today':
         return <HomeScreen />;
       case 'study':
@@ -65,6 +69,7 @@ function MainLayout() {
 
         <main className="flex-1 p-3.5 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto pb-28 lg:pb-8">
           {storageError && <div role="alert" className="mb-3 rounded-xl p-3 bg-red-100 text-red-800">{storageError}</div>}
+          {bridge.state!=='standalone'&&activeTab!=='today'&&<div role="status" className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 dark:border-slate-700 p-3 text-sm"><span>General Valente · {bridge.state==='saved'?'Resumo salvo na conta':bridge.state==='saving'?'Enviando indicadores…':bridge.state==='error'?'Envio não confirmado':bridge.state==='connecting'?'Conectando…':'Conectado'}</span>{bridge.state!=='connecting'&&<button disabled={bridge.state==='saving'||!bridge.available} className="text-orange-600 font-bold disabled:opacity-40" onClick={bridge.send}>Sincronizar resumo</button>}</div>}
           {renderActiveScreen()}
         </main>
       </div>
@@ -83,9 +88,9 @@ function MainLayout() {
 export default function App() {
   return (
     <AppProvider>
-      <RadioProvider>
+      <GeneralBridgeProvider><RadioProvider>
         <MainLayout />
-      </RadioProvider>
+      </RadioProvider></GeneralBridgeProvider>
     </AppProvider>
   );
 }

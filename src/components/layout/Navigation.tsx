@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
+import { GENERAL_ORIGIN } from '../../integration/studyBridgeProtocol';
 import { NavigationTab } from '../../types';
 import {
   Sun,
@@ -27,6 +28,7 @@ import {
 export const Navigation: React.FC = () => {
   const { activeTab, setActiveTab, setIsProfileOpen, setIsSettingsOpen, user, goal90Days, logout, isSidebarCollapsed, toggleSidebarCollapse } = useApp();
   const [isMoreMenuOpen, setIsMoreMenuOpen] = useState(false);
+  const [showLegacy, setShowLegacy] = useState(['legacy_home','habits','projects','health','weekly_review'].includes(activeTab));
 
   const mainNavItems: { id: NavigationTab; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
     { id: 'today', label: 'Hoje', icon: Sun },
@@ -36,11 +38,12 @@ export const Navigation: React.FC = () => {
   ];
 
   const secondaryNavItems: { id: NavigationTab; label: string; icon: React.ComponentType<{ className?: string }>; badge?: string }[] = [
-    { id: 'ai_assistant', label: 'Assistente IA', icon: Bot, badge: 'Novo' },
+    { id: 'ai_assistant', label: 'Tutor IA', icon: Bot },
+    { id: 'legacy_home', label: 'Painel anterior', icon: Sun },
     { id: 'habits', label: 'Hábitos', icon: CheckSquare },
     { id: 'projects', label: 'Projetos', icon: FolderKanban },
     { id: 'health', label: 'Saúde & Corpo', icon: Activity },
-    { id: 'weekly_review', label: 'Revisão Semanal', icon: CalendarCheck, badge: 'Semana 30' },
+    { id: 'weekly_review', label: 'Revisão Semanal (legado)', icon: CalendarCheck },
   ];
 
   const handleSelectTab = (tab: NavigationTab) => {
@@ -89,34 +92,7 @@ export const Navigation: React.FC = () => {
 
         {/* Scrollable Navigation Area */}
         <div className="flex-1 min-h-0 overflow-y-auto space-y-4 py-2 pr-1">
-          {/* 90 Days Goal Widget in Sidebar */}
-          {isSidebarCollapsed ? (
-            <div
-              title={`Meta 90 Dias: "${goal90Days.title}" (${goal90Days.progressPercentage}%)`}
-              onClick={() => handleSelectTab('projects')}
-              className="p-2 rounded-xl bg-slate-900 dark:bg-slate-800 text-white border border-slate-800 dark:border-slate-700 flex flex-col items-center justify-center cursor-pointer hover:bg-slate-800 dark:hover:bg-slate-700 transition-colors"
-            >
-              <Target className="w-4 h-4 text-orange-400 mb-0.5" />
-              <span className="text-[10px] font-bold text-orange-400">{goal90Days.progressPercentage}%</span>
-            </div>
-          ) : (
-            <div className="p-3 rounded-xl bg-slate-900 dark:bg-slate-800 text-white border border-slate-800 dark:border-slate-700 shadow-sm">
-              <div className="flex items-center justify-between text-xs text-orange-400 font-semibold mb-1">
-                <span className="flex items-center gap-1"><Target className="w-3.5 h-3.5" /> Meta 90 Dias</span>
-                <span>{goal90Days.progressPercentage}%</span>
-              </div>
-              <p className="text-xs font-semibold line-clamp-2 mb-2 text-slate-200 dark:text-slate-300">
-                "{goal90Days.title}"
-              </p>
-              <div className="w-full bg-slate-800 dark:bg-slate-700 h-1.5 rounded-full overflow-hidden">
-                <div
-                  className="bg-orange-500 h-full rounded-full transition-all duration-500"
-                  style={{ width: `${goal90Days.progressPercentage}%` }}
-                ></div>
-              </div>
-            </div>
-          )}
-
+          <a href={GENERAL_ORIGIN} title="Central de comando General Valente" className="flex items-center gap-2 p-3 rounded-xl bg-slate-900 text-white text-sm font-semibold"><Target className="w-5 h-5 text-orange-400 shrink-0"/>{!isSidebarCollapsed && <span>General Valente ↗</span>}</a>
           {/* Primary Menu Links */}
           <div className="space-y-1">
             {!isSidebarCollapsed && (
@@ -151,10 +127,10 @@ export const Navigation: React.FC = () => {
           <div className="space-y-1">
             {!isSidebarCollapsed && (
               <div className="px-3 text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-2">
-                Acompanhamento
+                Estudos
               </div>
             )}
-            {secondaryNavItems.map(item => {
+            {secondaryNavItems.filter(item=>item.id==='ai_assistant'||showLegacy).map(item => {
               const Icon = item.icon;
               const isActive = activeTab === item.id;
               return (
@@ -182,6 +158,7 @@ export const Navigation: React.FC = () => {
                 </button>
               );
             })}
+            <button onClick={()=>setShowLegacy(v=>!v)} className="w-full px-3 py-2 rounded-xl text-xs font-semibold text-slate-500 text-left" title="Registros anteriores de gestão">{isSidebarCollapsed?'⋯':showLegacy?'Ocultar gestão anterior':'Histórico de gestão (legado) ▾'}</button>
           </div>
         </div>
 
@@ -305,7 +282,9 @@ export const Navigation: React.FC = () => {
               <div className="text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider mb-2">
                 Navegação Adicional
               </div>
-              {secondaryNavItems.map(item => {
+              <a href={GENERAL_ORIGIN} className="block rounded-xl p-3 bg-slate-900 text-white text-sm font-bold">General Valente · central de comando ↗</a>
+              <button onClick={()=>setShowLegacy(v=>!v)} className="block text-sm text-slate-500 p-2">{showLegacy?'Ocultar gestão anterior':'Histórico de gestão (legado) ▾'}</button>
+              {secondaryNavItems.filter(item=>item.id==='ai_assistant'||showLegacy).map(item => {
                 const Icon = item.icon;
                 const isActive = activeTab === item.id;
                 return (

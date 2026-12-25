@@ -24,7 +24,7 @@ export function freshStudyDays(): StudyDayItem[] {
   // Only the seven pedagogical lessons already authored in the original app.
   // Later days are added from the actual book, never generic placeholders.
   return getInitialStudyDays().slice(0,7).map(d=>({
-    ...d, date:undefined, isCurrentDay:d.dayNumber===1,
+    ...d, date:undefined, blockCompletedOn:undefined, isCurrentDay:d.dayNumber===1,
     readingStatus:'pending', communicationStatus:'pending', reviewStatus:'pending',
     overallStatus:d.dayNumber===1?'in_progress':'pending', answers:emptyAnswers(),
     practicalApplication:'', difficulties:'', nextAction:'Ler o trecho e registrar a compreensão.',
@@ -105,13 +105,21 @@ export function recalcStudyDay(day:StudyDayItem):StudyDayItem {
   const started=!!day.date || !!day.content?.accessed || comp.some(q=>blank(q.userAnswer)) || !!comm && (blank(comm.initialAttempt)||blank(comm.finalAttempt)) || recall.some(q=>blank(q.userAnswer)) || flash.some(f=>f.rating!=='nao_revisado') || apps.some(a=>blank(a.action24h));
   const state=(done:boolean,progress:boolean):BlockStatus=>done?'completed':progress?'in_progress':'pending';
   let scheduled=day.scheduledReviews;
+  // Extend future reviews only when the review block is newly completed; do not change existing due dates.
+  if(review && day.reviewStatus!=='completed' && scheduled && !scheduled.some(r=>r.intervalName==='14_dias')){
+    scheduled=[...scheduled,{id:day.id+'-14-dias',intervalName:'14_dias' as const,intervalLabel:'14 dias',dueDate:'',status:'pending' as const,perceivedRetention:'Pendente' as const}].sort((a,b)=>parseInt(a.intervalName)-parseInt(b.intervalName));
+  }
   const date=day.date || (started?datePlus(new Date(),0):undefined);
   if(review && scheduled?.some(r=>!r.dueDate)){
     const now=new Date();
-    const intervals={ '1_dia':1,'3_dias':3,'7_dias':7,'30_dias':30 };
+    const intervals={ '1_dia':1,'3_dias':3,'7_dias':7,'14_dias':14,'30_dias':30 };
     scheduled=scheduled.map(r=>({...r,dueDate:r.dueDate||datePlus(now,intervals[r.intervalName])}));
   }
-  return {...day,date,scheduledReviews:scheduled,
+  const blockCompletedOn={...day.blockCompletedOn};
+  for(const [key,done,old] of [['reading',reading,day.readingStatus],['communication',communication,day.communicationStatus],['review',review,day.reviewStatus]] as const){
+    if(done && old!=='completed') blockCompletedOn[key]=datePlus(new Date(),0);
+  }
+  return {...day,date,blockCompletedOn,scheduledReviews:scheduled,
     readingStatus:state(reading,!!day.content?.accessed||comp.some(q=>blank(q.userAnswer))),
     communicationStatus:state(communication,!!comm&&(blank(comm.initialAttempt)||blank(comm.finalAttempt)||blank(comm.selfEvaluation))),
     reviewStatus:state(review,recall.some(r=>blank(r.userAnswer))||flash.some(f=>f.rating!=='nao_revisado')),
