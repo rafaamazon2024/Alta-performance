@@ -35,6 +35,7 @@ import { ScheduledReviewsSection } from '../study/ScheduledReviewsSection';
 import { EvidenceVaultSection } from '../study/EvidenceVaultSection';
 import { StudyKanbanBoard } from '../study/StudyKanbanBoard';
 import { StudyDayModal } from '../study/StudyDayModal';
+import { FocusTimer } from '../study/FocusTimer';
 
 export const StudyScreen: React.FC = () => {
   const {
@@ -44,10 +45,10 @@ export const StudyScreen: React.FC = () => {
     setSelectedStudyDayNumber,
     updateStudyDayField,
     updateStudyDayItem,
-    resetAllStudyDaysToDay1
+    resetAllStudyDaysToDay1, cycleNumber, cycleId, cycleArchives, storageError
   } = useApp();
 
-  const [viewMode, setViewMode] = useState<'kanban' | 'grid'>('kanban');
+  const [viewMode, setViewMode] = useState<'kanban' | 'grid'>('grid');
   const [showSavedToast, setShowSavedToast] = useState(false);
   const [isClearModalOpen, setIsClearModalOpen] = useState(false);
   const [isResetConfirmModalOpen, setIsResetConfirmModalOpen] = useState(false);
@@ -56,8 +57,8 @@ export const StudyScreen: React.FC = () => {
 
   const [openSections, setOpenSections] = useState<Record<string, boolean>>({
     'sec-1': true,
-    'sec-2': true,
-    'sec-3': true,
+    'sec-2': false,
+    'sec-3': false,
     'sec-4': false,
     'sec-5': false,
     'sec-6': false,
@@ -111,15 +112,13 @@ export const StudyScreen: React.FC = () => {
     const target = studyDays.find(d => d.dayNumber === dayNumber);
     if (!target) return;
 
-    const updated: StudyDayItem = {
-      ...target,
-      overallStatus: newStatus,
-      readingStatus: newStatus === 'completed' ? 'completed' : newStatus === 'in_progress' ? 'in_progress' : 'pending',
-      communicationStatus: newStatus === 'completed' ? 'completed' : 'pending',
-      reviewStatus: newStatus === 'completed' ? 'completed' : 'pending'
-    };
-
-    updateStudyDayItem(updated);
+    if(newStatus==='completed' && target.overallStatus!=='completed'){
+      setSelectedStudyDayNumber(dayNumber);
+      setModalDayNumber(dayNumber);setIsDayModalOpen(true);
+      return;
+    }
+    // Status follows the recorded evidence; selecting a card does not overwrite progress.
+    setSelectedStudyDayNumber(dayNumber);
     setShowSavedToast(true);
     setTimeout(() => setShowSavedToast(false), 2000);
   };
@@ -129,7 +128,7 @@ export const StudyScreen: React.FC = () => {
   };
 
   const handleConfirmResetToDay1 = () => {
-    resetAllStudyDaysToDay1();
+    if(!resetAllStudyDaysToDay1()) return;
     setIsResetConfirmModalOpen(false);
     setShowSavedToast(true);
     setTimeout(() => setShowSavedToast(false), 2500);
@@ -146,7 +145,7 @@ export const StudyScreen: React.FC = () => {
 
   // Stats for 8 Collapsible Sections
   // 1. Conteúdo Estudado
-  const sec1Accessed = selectedDay.content?.accessed ?? true;
+  const sec1Accessed = selectedDay.content?.accessed ?? false;
   const sec1Completed = sec1Accessed ? 1 : 0;
   const sec1Pending = sec1Accessed ? 0 : 1;
   const sec1Pct = sec1Accessed ? 100 : 0;
@@ -244,17 +243,17 @@ export const StudyScreen: React.FC = () => {
       <div className="flex flex-wrap items-center justify-between gap-3 bg-white dark:bg-slate-900 p-3.5 sm:p-4 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-xs">
         <div className="flex items-center gap-2">
           <span className="text-xs font-black uppercase tracking-wider text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
-            <BookOpen className="w-4 h-4 text-orange-500" /> Modo de Visualização dos Estudos ({studyDays.length} Dias)
+            <BookOpen className="w-4 h-4 text-orange-500" /> Ciclo {cycleNumber} • {studyDays.length} dias preparados
           </span>
         </div>
 
         <div className="flex items-center gap-2 flex-wrap">
           <button
             onClick={handleResetToDay1}
-            title="Colocar o Dia 1 em Fazendo e todos os outros dias em A Fazer"
+            title="Arquivar o ciclo atual e iniciar outro"
             className="text-xs font-bold px-3 py-1.5 rounded-xl transition-all flex items-center gap-1.5 cursor-pointer bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/40 dark:hover:bg-amber-900/60 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-800"
           >
-            <RotateCcw className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" /> Iniciar do Zero Hoje (Dia 1 em Fazendo)
+            <RotateCcw className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" /> Novo ciclo
           </button>
 
           <div className="flex items-center gap-2 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl border border-slate-200 dark:border-slate-700">
@@ -283,6 +282,14 @@ export const StudyScreen: React.FC = () => {
         </div>
       </div>
 
+      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4">
+        <details><summary className="cursor-pointer font-bold text-sm">Histórico de ciclos arquivados ({cycleArchives.length})</summary>
+          <p className="mt-2 text-xs text-slate-500">Registros preservados neste navegador. Exporte uma cópia para guardar fora do dispositivo.</p>
+          {cycleArchives.map(a=><div key={a.id} className="flex items-center justify-between gap-3 py-3 border-b border-slate-100 dark:border-slate-800"><div><p className="font-bold text-sm">{a.label}</p><p className="text-xs text-slate-500">{new Date(a.archivedAt).toLocaleDateString('pt-BR')}</p></div><button className="bg-slate-900 dark:bg-slate-700 text-white px-3 py-2 rounded-lg text-xs font-bold" onClick={()=>{const url=URL.createObjectURL(new Blob([JSON.stringify(a,null,2)],{type:'application/json'}));const link=document.createElement('a');link.href=url;link.download='alta-performance-historico-'+a.id.replace(/[^a-zA-Z0-9_-]/g,'-')+'.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}}>Exportar histórico</button></div>)}
+        </details>
+        {storageError && <p role="alert" className="text-red-600 text-sm mt-2">{storageError}</p>}
+      </div>
+      <FocusTimer key={cycleId+":"+selectedStudyDayNumber+":reading"} storageId={cycleId+":"+selectedStudyDayNumber+":reading"}/>
       {/* RENDER KANBAN OR GRID VIEW */}
       {viewMode === 'kanban' ? (
         <StudyKanbanBoard
@@ -425,10 +432,10 @@ export const StudyScreen: React.FC = () => {
           )}
         </div>
         <button
-          onClick={() => setIsClearModalOpen(true)}
+          onClick={handleResetToDay1}
           className="text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-red-600 dark:hover:text-red-400 border border-slate-200 dark:border-slate-700 hover:border-red-200 dark:hover:border-red-800 bg-slate-50 dark:bg-slate-800/80 hover:bg-red-50 dark:hover:bg-red-950/40 px-3 py-1.5 rounded-xl transition-all flex items-center gap-1.5 cursor-pointer"
         >
-          <Trash2 className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400 hover:text-red-600" /> Limpar respostas do Dia {selectedDay.dayNumber}
+          <Trash2 className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400 hover:text-red-600" /> Arquivar e recomeçar ciclo
         </button>
       </div>
 
@@ -731,13 +738,13 @@ export const StudyScreen: React.FC = () => {
                   Iniciar do Zero Hoje?
                 </h3>
                 <p className="text-xs font-bold text-orange-600 dark:text-orange-400">
-                  Apenas o Dia 1 em "FAZENDO"
+                  O ciclo atual será arquivado antes de reiniciar.
                 </p>
               </div>
             </div>
 
             <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-800/60 p-3 rounded-2xl border border-slate-100 dark:border-slate-800">
-              Esta ação deixará <strong>apenas o Dia 1</strong> na coluna <strong>FAZENDO</strong> e moverá todos os demais dias (Dia 2 ao Dia 31) para a coluna <strong>A FAZER</strong>.
+              As respostas, avaliações e registros do ciclo atual serão preservados em um arquivo local. O novo ciclo começará no Dia 1, sem respostas ou progresso anterior.
             </p>
 
             <div className="flex items-center justify-end gap-2 pt-2">

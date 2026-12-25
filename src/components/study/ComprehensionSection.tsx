@@ -124,7 +124,7 @@ export const ComprehensionSection: React.FC<ComprehensionSectionProps> = ({ day,
                 Critérios de Avaliação & Resposta Esperada:
               </span>
               <p className="text-slate-600 dark:text-slate-400">
-                {ex.expectedCriteria}
+                {ex.userAnswer.trim() ? ex.expectedCriteria : "Responda primeiro, sem consultar. O critério ficará disponível após sua tentativa."}
               </p>
               {ex.answeredAt && (
                 <p className="text-[10px] text-slate-400 dark:text-slate-500 pt-1">

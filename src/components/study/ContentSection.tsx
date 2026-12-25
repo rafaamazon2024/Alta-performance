@@ -15,7 +15,7 @@ interface ContentSectionProps {
 }
 
 export const ContentSection: React.FC<ContentSectionProps> = ({ day, onUpdateDay }) => {
-  const content = day.content || { accessed: true };
+  const content = day.content || { accessed: false };
 
   const toggleAccessed = () => {
     const updated: StudyDayItem = {
